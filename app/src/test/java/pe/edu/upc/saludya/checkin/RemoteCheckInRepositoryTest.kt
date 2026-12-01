@@ -7,6 +7,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import pe.edu.upc.saludya.core.session.SessionProvider
@@ -58,6 +59,30 @@ class RemoteCheckInRepositoryTest {
                 """{"id":1,"doctorId":1,"date":"$date","startHour":"09:00:00","endHour":"09:30:00","room":"Consultorio 1","maxCapacity":1,"currentBookings":0,"status":"AVAILABLE"}"""
             )
         )
+    }
+
+    @Test fun `QR uses the signed token from the appointment endpoint`() = runTest {
+        enqueueAppointment()
+        enqueueSlot(LocalDate.now(ZoneId.of("America/Lima")))
+        server.enqueue(MockResponse().setBody("""{"qrToken":"header.payload.signature"}"""))
+        val qr = repository.getQrCode(42)
+        assertEquals("header.payload.signature", qr.token)
+        assertFalse(qr.isSample)
+        server.takeRequest()
+        server.takeRequest()
+        assertEquals("/api/v1/check-ins/appointment/42/qr-token", server.takeRequest().path)
+    }
+
+    @Test fun `failed QR generation never substitutes a booking code`() = runTest {
+        enqueueAppointment()
+        enqueueSlot(LocalDate.now(ZoneId.of("America/Lima")))
+        server.enqueue(MockResponse().setResponseCode(401))
+        try {
+            repository.getQrCode(42)
+            error("A rejected session must not produce a QR")
+        } catch (expected: IllegalStateException) {
+            assertEquals("Tu sesión ha expirado. Inicia sesión nuevamente.", expected.message)
+        }
     }
 
     @Test fun `queue position comes from backend`() = runTest {
