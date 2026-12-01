@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import pe.edu.upc.saludya.features.patientreservations.application.usecase.BookAppointmentUseCase
 import pe.edu.upc.saludya.features.patientreservations.application.usecase.GetBeneficiaryByIdUseCase
 import pe.edu.upc.saludya.features.patientreservations.application.usecase.GetDoctorByIdUseCase
@@ -18,6 +19,7 @@ import pe.edu.upc.saludya.features.patientreservations.domain.model.TimeslotConf
 import pe.edu.upc.saludya.features.patientreservations.presentation.components.ReservaSummaryUi
 import javax.inject.Inject
 
+private class HorarioSeleccionadoNoEncontradoException : Exception()
 @HiltViewModel
 class ResumenReservaViewModel @Inject constructor(
     private val getTimeSlotById: GetTimeSlotByIdUseCase,
@@ -36,16 +38,28 @@ class ResumenReservaViewModel @Inject constructor(
 
     fun start(specialityId: Int, beneficiaryId: Int, timeSlotId: Int) {
         if (started) return
+
         started = true
         this.beneficiaryId = beneficiaryId
         this.timeSlotId = timeSlotId
+
         viewModelScope.launch {
-            runCatching {
-                val slot = getTimeSlotById(timeSlotId) ?: error("")
+            try {
+                val slot = getTimeSlotById(timeSlotId)
+                    ?: throw HorarioSeleccionadoNoEncontradoException()
+
                 val doctor = getDoctorById(slot.doctorId)
                 val specialityName = getSpecialityById(specialityId)?.name.orEmpty()
-                val beneficiary = runCatching { getBeneficiaryById(beneficiaryId) }.getOrNull()
-                ReservaSummaryUi(
+
+                val beneficiary = try {
+                    getBeneficiaryById(beneficiaryId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+
+                val summary = ReservaSummaryUi(
                     specialityName = specialityName,
                     beneficiaryName = beneficiary?.displayName.orEmpty(),
                     beneficiaryTitular = beneficiary?.titular == true,
@@ -55,21 +69,32 @@ class ResumenReservaViewModel @Inject constructor(
                     startHour = slot.startHour,
                     endHour = slot.endHour,
                     room = slot.room
-                ) to beneficiary?.displayName.orEmpty()
-            }.onSuccess { (summary, beneficiaryName) ->
+                )
+
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         errorMessage = null,
                         summary = summary,
-                        beneficiaryName = beneficiaryName
+                        beneficiaryName = beneficiary?.displayName.orEmpty()
                     )
                 }
-            }.onFailure { error ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HorarioSeleccionadoNoEncontradoException) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = error.message ?: ""
+                        errorMessage = "",
+                        errorType = ResumenReservaError.SLOT_NOT_FOUND
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.message.orEmpty(),
+                        errorType = ResumenReservaError.SUMMARY
                     )
                 }
             }
@@ -85,27 +110,46 @@ class ResumenReservaViewModel @Inject constructor(
     }
 
     fun onConfirmBooking() {
+        if (_uiState.value.isBooking || _uiState.value.bookedAppointmentId != null) {
+            return
+        }
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isBooking = true, dialog = ReservaDialog.NONE) }
-            bookAppointment(patientId = beneficiaryId, timeSlotId = timeSlotId)
-                .onSuccess { appointment ->
-                    _uiState.update {
-                        it.copy(isBooking = false, bookedAppointmentId = appointment.id)
-                    }
+            _uiState.update {
+                it.copy(isBooking = true, dialog = ReservaDialog.NONE)
+            }
+
+            bookAppointment(
+                patientId = beneficiaryId,
+                timeSlotId = timeSlotId
+            ).onSuccess { appointment ->
+                _uiState.update {
+                    it.copy(
+                        isBooking = false,
+                        bookedAppointmentId = appointment.id,
+                        errorMessage = null,
+                        errorType = null
+                    )
                 }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isBooking = false,
-                            errorMessage = error.message ?: "",
-                            dialog = when (error) {
-                                is TimeslotConflictException -> ReservaDialog.CUPO_OCUPADO
-                                is AppointmentConflictException -> ReservaDialog.CRUCE
-                                else -> ReservaDialog.NONE
-                            }
-                        )
-                    }
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+
+                val isConflict = error is TimeslotConflictException ||
+                        error is AppointmentConflictException
+
+                _uiState.update {
+                    it.copy(
+                        isBooking = false,
+                        errorMessage = if (isConflict) null else error.message.orEmpty(),
+                        errorType = if (isConflict) null else ResumenReservaError.BOOKING,
+                        dialog = when (error) {
+                            is TimeslotConflictException -> ReservaDialog.CUPO_OCUPADO
+                            is AppointmentConflictException -> ReservaDialog.CRUCE
+                            else -> ReservaDialog.NONE
+                        }
+                    )
                 }
+            }
         }
     }
 }
