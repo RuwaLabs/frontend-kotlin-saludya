@@ -50,7 +50,7 @@ class AppointmentRepositoryErrorsTest {
         )
         val error = repository.bookAppointment(2, 7).exceptionOrNull()
         assertEquals(
-            "No se pudo reservar: el servidor considera que ese horario ya pasó. Elige un horario más tarde.",
+            "No se pudo reservar: ese horario ya pasó. Elige un horario más tarde.",
             error?.message,
         )
     }
