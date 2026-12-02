@@ -43,7 +43,7 @@
     <!-- ============================================== -->
 
     <string name="checkin_qr_title">Código QR</string>
-    <string name="checkin_qr_info">El código de reserva es real. La imagen del QR es solo ilustrativa y no se puede escanear. Admisión debe registrar el código para habilitar tu ticket y tu cola.</string>
+    <string name="checkin_qr_info">El código QR de tu cita es real y puede escanearse en admisión para habilitar tu ticket y tu cola. Si no puedes escanearlo, admisión también puede registrar el código de reserva.</string>
     <string name="checkin_qr_unavailable_day">El código y la cola solo están disponibles el día de la cita.</string>
     <string name="checkin_qr_unavailable_date">El código y la cola solo están disponibles el día de la cita (%1$s).</string>
     <string name="checkin_qr_no_code">No hay un código disponible</string>
