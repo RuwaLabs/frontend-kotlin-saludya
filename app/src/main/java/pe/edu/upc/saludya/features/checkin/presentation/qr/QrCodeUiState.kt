@@ -7,7 +7,7 @@ import pe.edu.upc.saludya.features.checkin.domain.model.Reservation
 /**
  * Estado inmutable de la pantalla "Código QR".
  *
- * @property reservations reservas vigentes (RESERVED / CONFIRMED) para el selector.
+ * @property reservations reservas vigentes (RESERVED / CONFIRMED) y las atendidas de hoy (ATTENDED) para el selector.
  * @property selectedReservation reserva seleccionada.
  * @property qrCodeInfo QR de la reserva seleccionada.
  * @property isLoading `true` mientras se cargan las reservas o el QR.

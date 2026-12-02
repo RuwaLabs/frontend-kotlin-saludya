@@ -101,12 +101,13 @@ class QrCodeViewModel @Inject constructor(
     private suspend fun select(reservation: Reservation) {
         val today = LocalDate.now(ZoneId.of("America/Lima"))
         val sameDay = reservation.date == today
+        val canCheckIn = reservation.canCheckIn
         _uiState.update {
             it.copy(
                 selectedReservation = reservation,
                 qrCodeInfo = null,
                 sameDay = sameDay,
-                isLoading = sameDay,
+                isLoading = sameDay && canCheckIn,
                 errorMessage = if (sameDay) null else
                     context.getString(
                         R.string.checkin_qr_unavailable_date,
@@ -114,7 +115,7 @@ class QrCodeViewModel @Inject constructor(
                     ),
             )
         }
-        if (!sameDay) return
+        if (!sameDay || !canCheckIn) return
         try {
             val qrCode = getQrCode(reservation.id)
             _uiState.update { it.copy(qrCodeInfo = qrCode, isLoading = false, errorMessage = null) }

@@ -52,7 +52,7 @@ class RemoteCheckInRepository @Inject constructor(
         val response = appointments.getAppointmentsByPatientId(patientId)
         if (!response.isSuccessful) error("No se pudieron consultar las reservas: ${response.code()}")
         return response.body().orEmpty()
-            .filter { it.status == "RESERVED" || it.status == "CONFIRMED" }
+            .filter { it.status == "RESERVED" || it.status == "CONFIRMED" || it.status == "ATTENDED" }
             .map { toReservation(it) }
     }
 

@@ -85,16 +85,16 @@ fun QrCodeContent(
         Spacer(Modifier.height(16.dp))
 
         if (uiState.sameDay) {
-            QrDisplayCard(
-                qrCodeInfo = uiState.qrCodeInfo,
-                isLoading = uiState.isLoading,
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            InfoNote(
-                text = stringResource(R.string.checkin_qr_info),
-            )
+            if (uiState.selectedReservation?.canCheckIn == true) {
+                QrDisplayCard(
+                    qrCodeInfo = uiState.qrCodeInfo,
+                    isLoading = uiState.isLoading,
+                )
+            } else if (uiState.selectedReservation != null) {
+                InfoNote(
+                    text = stringResource(R.string.checkin_qr_arrival_registered),
+                )
+            }
         } else {
             InfoNote(
                 text = uiState.errorMessage

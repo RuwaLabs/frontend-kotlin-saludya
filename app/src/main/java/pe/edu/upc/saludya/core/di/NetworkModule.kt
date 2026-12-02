@@ -24,7 +24,11 @@ object NetworkModule {
                 val request = chain.request().newBuilder().apply {
                     if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
                 }.build()
-                chain.proceed(request)
+                val response = chain.proceed(request)
+                if (response.code == 401 && !token.isNullOrBlank()) {
+                    sessionProvider.signalUnauthorized()
+                }
+                response
             }
             .build()
 
