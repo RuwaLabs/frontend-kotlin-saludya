@@ -193,6 +193,7 @@ class InMemoryCheckInRepository(
             total = active.size,
             queueStatus = queue.status,
             updatedAt = now().toLocalTime(),
+            status = mine.status,
         )
     }
 

@@ -13,7 +13,11 @@ data class CheckInTicketDto(
     val checkedInAt: String,
 )
 
-data class QueuePositionDto(val position: Int, val totalInQueue: Int)
+data class QueuePositionDto(
+    val position: Int,
+    val totalInQueue: Int,
+    val status: String? = null,
+)
 
 data class QrTokenDto(
     val qrToken: String,

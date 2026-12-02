@@ -2,6 +2,7 @@ package pe.edu.upc.saludya.features.checkin.presentation.queue
 
 import androidx.compose.runtime.Immutable
 import pe.edu.upc.saludya.features.checkin.domain.model.AttendanceTicket
+import pe.edu.upc.saludya.features.checkin.domain.model.QueueEntryStatus
 import pe.edu.upc.saludya.features.checkin.domain.model.QueuePosition
 
 /**
@@ -25,8 +26,9 @@ data class QueueUiState(
 ) {
     /** El consultorio llamó al paciente: corresponde mostrar "¡Es tu turno!". */
     val isCalled: Boolean
-        get() = ticket?.isCalled == true
+        get() = ticket?.isCalled == true || position?.status == QueueEntryStatus.CALLED
 
     val isAttended: Boolean
-        get() = ticket?.isAttended == true
+        get() = ticket?.isAttended == true ||
+            position?.status == QueueEntryStatus.ATTENDED
 }

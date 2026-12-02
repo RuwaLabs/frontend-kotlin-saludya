@@ -11,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import pe.edu.upc.saludya.core.session.SessionProvider
+import pe.edu.upc.saludya.features.checkin.domain.model.QueueEntryStatus
 import pe.edu.upc.saludya.features.checkin.infrastructure.remote.CheckInApi
 import pe.edu.upc.saludya.features.checkin.infrastructure.repositories.RemoteCheckInRepository
 import pe.edu.upc.saludya.features.patientreservations.infrastructure.remote.AppointmentService
@@ -95,6 +96,16 @@ class RemoteCheckInRepositoryTest {
         server.takeRequest()
         server.takeRequest()
         assertEquals("/api/v1/check-ins/appointment/42/position", server.takeRequest().path)
+    }
+
+    @Test fun `queue position exposes the called status`() = runTest {
+        enqueueAppointment()
+        enqueueSlot(LocalDate.now(ZoneId.of("America/Lima")))
+        server.enqueue(
+            MockResponse().setBody("""{"position":1,"totalInQueue":1,"status":"CALLED"}"""),
+        )
+        val position = repository.observeQueuePosition(42).first()
+        assertEquals(QueueEntryStatus.CALLED, position?.status)
     }
 
     @Test fun `absence of check in does not invent a ticket or queue position`() = runTest {

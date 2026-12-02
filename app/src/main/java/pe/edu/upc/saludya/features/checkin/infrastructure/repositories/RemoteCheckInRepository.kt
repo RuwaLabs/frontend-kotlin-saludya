@@ -11,6 +11,7 @@ import pe.edu.upc.saludya.features.checkin.domain.model.CheckIn
 import pe.edu.upc.saludya.features.checkin.domain.model.CheckInStatus
 import pe.edu.upc.saludya.features.checkin.domain.model.HospitalConfiguration
 import pe.edu.upc.saludya.features.checkin.domain.model.QrCodeInfo
+import pe.edu.upc.saludya.features.checkin.domain.model.QueueEntryStatus
 import pe.edu.upc.saludya.features.checkin.domain.model.QueuePosition
 import pe.edu.upc.saludya.features.checkin.domain.model.Reservation
 import pe.edu.upc.saludya.features.checkin.domain.repositories.CheckInRepository
@@ -151,6 +152,9 @@ class RemoteCheckInRepository @Inject constructor(
             current = position.position,
             total = position.totalInQueue,
             updatedAt = LocalTime.now(ZoneId.of("America/Lima")),
+            status = position.status?.let { value ->
+                runCatching { QueueEntryStatus.valueOf(value) }.getOrNull()
+            },
         )
     }
 

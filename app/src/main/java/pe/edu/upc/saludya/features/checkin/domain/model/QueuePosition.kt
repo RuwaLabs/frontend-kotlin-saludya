@@ -11,6 +11,7 @@ import java.time.LocalTime
  * @property current lugar actual del paciente (1 = el siguiente).
  * @property total turnos activos en la cola.
  * @property queueStatus `attendance_queues.status`.
+ * @property status estado del turno del paciente (WAITING, CALLED, IN_ATTENTION, ATTENDED o ABSENT).
  * @property updatedAt hora de la última lectura.
  */
 data class QueuePosition(
@@ -18,6 +19,7 @@ data class QueuePosition(
     val total: Int,
     val queueStatus: AttendanceQueueStatus? = null,
     val updatedAt: LocalTime,
+    val status: QueueEntryStatus? = null,
 ) {
     val peopleAhead: Int
         get() = (current - 1).coerceAtLeast(0)
