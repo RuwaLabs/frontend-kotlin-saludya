@@ -62,15 +62,15 @@ fun QrDisplayCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp),
+                    .height(280.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 when {
                     isLoading -> CircularProgressIndicator(color = colors.primary)
                     qrCodeInfo != null -> QrCodeImage(
                         code = qrCodeInfo.token,
-                        color = colors.onSurface,
-                        modifier = Modifier.size(200.dp),
+                        color = Color.Black,
+                        modifier = Modifier.size(260.dp),
                     )
                     else -> Text(
                         text = stringResource(R.string.checkin_qr_no_code),
@@ -106,11 +106,11 @@ private fun QrCodeImage(
         QRCodeWriter().encode(
             code,
             BarcodeFormat.QR_CODE,
-            512,
-            512,
+            0,
+            0,
             mapOf(
                 EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
-                EncodeHintType.MARGIN to 2,
+                EncodeHintType.MARGIN to 4,
             ),
         )
     }
@@ -120,6 +120,7 @@ private fun QrCodeImage(
             contentDescription = qrDescription
         },
     ) {
+        drawRect(color = Color.White, size = size)
         val cellWidth = size.width / matrix.width
         val cellHeight = size.height / matrix.height
 
